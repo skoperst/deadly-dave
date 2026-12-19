@@ -2,13 +2,13 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
-#include <unistd.h>
 #include <math.h>
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
 #include "game.h"
+#include "res.h"
 #include "soundfx.h"
 
 #define FONT_WHITE_START_IDX 500
@@ -239,18 +239,17 @@ void unload_assets(assets_t *assets) {
 }
 
 int load_assets() {
-    char fname[64];
     g_assets = malloc(sizeof(struct game_assets));
 
     for (int i = 0; i < 1000; i++) {
         g_assets->imgdata[i] = NULL;
-        memset(fname, '\0', sizeof(fname));
-        snprintf(fname, sizeof(fname), "res/tiles/tile%u.bmp", i);
-        if (access(fname, 0) == 0) {
-            SDL_Surface *surface = SDL_LoadBMP(fname);
-            g_assets->imgdata[i] = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA8888, 0);
-            SDL_FreeSurface(surface);
-        }
+    }
+
+    for (int i = 0; i < sizeof(res_tiles) / sizeof(res_tiles[0]); i++) {
+        SDL_RWops *rw = SDL_RWFromConstMem(res_tiles[i].data, res_tiles[i].size);
+        SDL_Surface *surface = SDL_LoadBMP_RW(rw, 1);
+        g_assets->imgdata[res_tiles[i].idx] = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA8888, 0);
+        SDL_FreeSurface(surface);
     }
 
     /* Black font is the white font with inverted RGB, alpha is kept */
@@ -946,9 +945,9 @@ int game_warp(game_context_t *game, tile_t *map, keys_state_t *keys) {
     return G_STATE_WARP;
 }
 
-int game_level_load(game_context_t *game, tile_t *map, char *file) {
+int game_level_load(game_context_t *game, tile_t *map, const char *name) {
     int i = 0;
-    long fsize;
+    const res_level_t *level = NULL;
     char *buf;
     int collected_count = 0;
     int pos = 0, cur_col = 0;
@@ -957,20 +956,21 @@ int game_level_load(game_context_t *game, tile_t *map, char *file) {
     char *map_str = NULL;
 
     int monsters_count = 0;
-    FILE* f = fopen(file, "rb");
-    if (f == NULL) {
-        printf("Error loading level file: %s \n", file);
+    for (int idx = 0; idx < sizeof(res_levels) / sizeof(res_levels[0]); idx++) {
+        if (strcmp(res_levels[idx].name, name) == 0) {
+            level = &res_levels[idx];
+            break;
+        }
+    }
+    if (level == NULL) {
+        printf("Error loading level: %s \n", name);
         exit(0);
     }
-    fseek(f, 0, SEEK_END);
-    fsize = ftell(f);
-    fseek(f, 0, SEEK_SET);
 
-    buf = malloc(fsize + 1);
-    fread(buf, 1, fsize, f);
-    fclose(f);
+    buf = malloc(level->size + 1);
+    memcpy(buf, level->data, level->size);
 
-    buf[fsize] = 0;
+    buf[level->size] = 0;
     map_str = buf;
 
     while (map_str[i] != 0) {
@@ -1060,7 +1060,7 @@ int gameloop(int starting_level) {
     game_context_t* game;
     tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT];
     keys_state_t key_state = {0, 0, 0, 0, 0, 0, 0, 0};
-    char level_path[4096];
+    char level_name[32];
     int stride;
 
     int state = G_STATE_NONE;
@@ -1088,12 +1088,12 @@ int gameloop(int starting_level) {
             clear_monsters(game);
 
             if (game->level_secret_state == SECRET_LEVEL_ENTER) {
-                snprintf(level_path, 4096, "res/levels/level%ld_secret.ddt", (long)game->level);
+                snprintf(level_name, sizeof(level_name), "level%ld_secret", (long)game->level);
             } else {
-                snprintf(level_path, 4096, "res/levels/level%ld.ddt", (long)game->level);
+                snprintf(level_name, sizeof(level_name), "level%ld", (long)game->level);
             }
 
-            game_level_load(game, map, level_path);
+            game_level_load(game, map, level_name);
             next_state = G_STATE_LEVEL_START;
 
         } else if (state == G_STATE_LEVEL_START) {
@@ -1120,9 +1120,9 @@ int gameloop(int starting_level) {
             game->scroll_offset = 0;
 
             if (game->in_warp == WARP_RIGHT) {
-                game_level_load(game, map, "res/levels/warp_right.ddt");
+                game_level_load(game, map, "warp_right");
             } else {
-                game_level_load(game, map, "res/levels/warp_down.ddt");
+                game_level_load(game, map, "warp_down");
                 game->dave->face_direction = DAVE_DIRECTION_FRONT;
             }
             next_state = G_STATE_WARP;

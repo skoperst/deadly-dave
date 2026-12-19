@@ -4,3 +4,4 @@ tests/test_invfreq
 tests/test_monster
 
 out/**
+include/res.h
