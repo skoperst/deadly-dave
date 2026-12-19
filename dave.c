@@ -826,6 +826,7 @@ dave_t* dave_create(soundfx_t *sfx, int x, int y) {
     dave->tile->is_inside = NULL;
     dave->tile->context = dave;
     dave->tile->get_sprite = &dave_get_sprite;
+    dave->tile->blendable = 0;
 
     return dave;
 }

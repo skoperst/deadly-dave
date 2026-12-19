@@ -297,17 +297,6 @@ void init_game(game_context_t *game) {
 void get_keys(keys_state_t* state) {
     SDL_Event event;
 
-    const uint8_t *keystate = SDL_GetKeyboardState(NULL);
-    state->right      = (keystate[SDL_SCANCODE_RIGHT]  != 0) ? 1 : 0;
-    state->left       = (keystate[SDL_SCANCODE_LEFT]   != 0) ? 1 : 0;
-    state->jump       = (keystate[SDL_SCANCODE_UP]     != 0) ? 1 : 0;
-    state->down       = (keystate[SDL_SCANCODE_DOWN]   != 0) ? 1 : 0;
-    state->escape     = (keystate[SDL_SCANCODE_ESCAPE] != 0) ? 1 : 0;
-    state->fire       = (keystate[SDL_SCANCODE_LCTRL]  != 0) ? 1 : 0;
-    state->space      = (keystate[SDL_SCANCODE_SPACE]  != 0) ? 1 : 0;
-    state->key_y      = (keystate[SDL_SCANCODE_Y] != 0) ? 1 : 0;
-    state->key_n      = (keystate[SDL_SCANCODE_N] != 0) ? 1 : 0;
-
     state->jetpack = 0;
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_USEREVENT) {
@@ -336,6 +325,18 @@ void get_keys(keys_state_t* state) {
             state->quit = 1;
         }
     }
+
+    // Read after polling, as polling is what updates the keyboard state
+    const uint8_t *keystate = SDL_GetKeyboardState(NULL);
+    state->right      = (keystate[SDL_SCANCODE_RIGHT]  != 0) ? 1 : 0;
+    state->left       = (keystate[SDL_SCANCODE_LEFT]   != 0) ? 1 : 0;
+    state->jump       = (keystate[SDL_SCANCODE_UP]     != 0) ? 1 : 0;
+    state->down       = (keystate[SDL_SCANCODE_DOWN]   != 0) ? 1 : 0;
+    state->escape     = (keystate[SDL_SCANCODE_ESCAPE] != 0) ? 1 : 0;
+    state->fire       = (keystate[SDL_SCANCODE_LCTRL]  != 0) ? 1 : 0;
+    state->space      = (keystate[SDL_SCANCODE_SPACE]  != 0) ? 1 : 0;
+    state->key_y      = (keystate[SDL_SCANCODE_Y] != 0) ? 1 : 0;
+    state->key_n      = (keystate[SDL_SCANCODE_N] != 0) ? 1 : 0;
 }
 
 /*
@@ -1186,9 +1187,9 @@ int game_main(int is_windowed, int starting_level) {
     }
 
     if (is_windowed) {
-        g_window = SDL_CreateWindow("", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 960, 600,  0 );
+        g_window = SDL_CreateWindow("", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 320 * DISPLAY_SCALE, 200 * DISPLAY_SCALE,  0 );
     } else {
-        g_window = SDL_CreateWindow("", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 960, 600,  SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_RESIZABLE);
+        g_window = SDL_CreateWindow("", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 320 * DISPLAY_SCALE, 200 * DISPLAY_SCALE,  SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_RESIZABLE);
     }
 
     g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_SOFTWARE);
@@ -1199,7 +1200,8 @@ int game_main(int is_windowed, int starting_level) {
 
     g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STREAMING, 320, 200);
 
-    SDL_RenderSetScale(g_renderer, DISPLAY_SCALE, DISPLAY_SCALE);
+    // Keep 320x200 aspect ratio on any window size, adding black bars when needed
+    SDL_RenderSetLogicalSize(g_renderer, 320, 200);
 
     // Flush any pre-pressed keys
     SDL_FlushEvent(SDL_KEYDOWN);
