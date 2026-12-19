@@ -11,6 +11,9 @@
 #include "game.h"
 #include "soundfx.h"
 
+#define FONT_WHITE_START_IDX 500
+#define FONT_BLACK_START_IDX 600
+
 SDL_Window *g_window;
 SDL_Renderer *g_renderer;
 SDL_Texture *g_texture;
@@ -70,11 +73,11 @@ void draw_tile(tile_t *tile) {
 
 void draw_char(char c, int x, int y, int is_black) {
     int tile_idx;
-    int letters_start_idx = (is_black) ? 600 : 500;
+    int letters_start_idx = (is_black) ? FONT_BLACK_START_IDX : FONT_WHITE_START_IDX;
     int letters[] = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L',
         'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', \
         '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ', ',', '.', '(', \
-        ')', '!', '?'};
+        ')', '!', '?', ':'};
 
     for (int idx = 0; idx < sizeof(letters) / sizeof(int); idx++) {
         if ((int)c == letters[idx]) {
@@ -247,6 +250,18 @@ int load_assets() {
             SDL_Surface *surface = SDL_LoadBMP(fname);
             g_assets->imgdata[i] = SDL_ConvertSurfaceFormat(surface, SDL_PIXELFORMAT_RGBA8888, 0);
             SDL_FreeSurface(surface);
+        }
+    }
+
+    /* Black font is the white font with inverted RGB, alpha is kept */
+    for (int i = 0; i < FONT_BLACK_START_IDX - FONT_WHITE_START_IDX; i++) {
+        SDL_Surface *white = g_assets->imgdata[FONT_WHITE_START_IDX + i];
+        if (white != NULL) {
+            SDL_Surface *black = SDL_ConvertSurfaceFormat(white, SDL_PIXELFORMAT_RGBA8888, 0);
+            for (int idx = 0; idx < black->w * black->h; idx++) {
+                ((uint32_t*)black->pixels)[idx] ^= 0xFFFFFF00;
+            }
+            g_assets->imgdata[FONT_BLACK_START_IDX + i] = black;
         }
     }
 
