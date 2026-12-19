@@ -6,8 +6,7 @@
 
 
 static int bullet_collision_right(bullet_t *bullet, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT]) {
-    int idx = 0;
-    for (idx = 0; idx < TILEMAP_WIDTH * TILEMAP_HEIGHT; idx++) {
+    for (int idx = 0; idx < TILEMAP_WIDTH * TILEMAP_HEIGHT; idx++) {
         if (map[idx].sprites[0] != 0 && map[idx].mod == BRICK) {
             if(map[idx].is_inside(&map[idx], bullet->tile->x+10, bullet->tile->y+1)) {
                 return 1;
@@ -18,8 +17,7 @@ static int bullet_collision_right(bullet_t *bullet, tile_t map[TILEMAP_WIDTH * T
 }
 
 static int bullet_collision_left(bullet_t *bullet, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT]) {
-    int idx = 0;
-    for (idx = 0; idx < TILEMAP_WIDTH * TILEMAP_HEIGHT; idx++) {
+    for (int idx = 0; idx < TILEMAP_WIDTH * TILEMAP_HEIGHT; idx++) {
         if (map[idx].sprites[0] != 0 && map[idx].mod == BRICK) {
             if (map[idx].is_inside(&map[idx], bullet->tile->x - 2, bullet->tile->y + 1)) {
                 return 1;

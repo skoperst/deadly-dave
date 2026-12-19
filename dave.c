@@ -755,7 +755,7 @@ static int dave_get_sprite(tile_t *tile) {
             }
         }
     } else if (dave->state == DAVE_STATE_CLIMBING) {
-        if (dave->climb_state == DAVE_CLIMBING_STATE_READY || 
+        if (dave->climb_state == DAVE_CLIMBING_STATE_READY ||
                 dave->climb_state == DAVE_CLIMBING_STATE_COOLDOWN) {
             if (dave->step_count % 8 == 0 || dave->step_count % 8 == 1) {
                 sprite = SPRITE_IDX_DAVE_CLIMB_HANDS_UP;
@@ -768,7 +768,6 @@ static int dave_get_sprite(tile_t *tile) {
                 sprite = SPRITE_IDX_DAVE_FRONT;
             }
         } else if (dave->climb_state == DAVE_CLIMBING_STATE_JUMP_RIGHT) {
-
             sprite = SPRITE_IDX_DAVE_JUMP_RIGHT;
         } else if (dave->climb_state == DAVE_CLIMBING_STATE_JUMP_LEFT) {
             sprite = SPRITE_IDX_DAVE_JUMP_LEFT;

@@ -290,6 +290,7 @@ static void tile_create_fire(tile_t* t, int idx_offset) {
 
     t->collision_dx = 6;
     t->collision_dw = -12;
+    t->collision_dy = 2;
 }
 
 static void tile_create_vines(tile_t* t, int idx_offset) {
@@ -319,6 +320,7 @@ static void tile_create_vines(tile_t* t, int idx_offset) {
     t->mod = FIRE;
     t->collision_dx = 4;
     t->collision_dw = -8;
+    t->collision_dy = 2;
 }
 
 static void tile_create_water(tile_t* t, int idx_offset) {
