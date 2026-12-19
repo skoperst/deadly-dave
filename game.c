@@ -17,7 +17,8 @@
 SDL_Window *g_window;
 SDL_Renderer *g_renderer;
 SDL_Texture *g_texture;
-uint32_t *g_pixels;
+static uint32_t g_framebuffer[320 * 200];
+uint32_t *g_pixels = g_framebuffer;
 assets_t *g_assets;
 soundfx_t *g_soundfx;
 
@@ -135,7 +136,6 @@ void draw_map(game_context_t *game, tile_t *map) {
     }
 }
 
-
 void draw_bullet_offset(bullet_t *bullet, assets_t *assets, int x_offset) {
     if (bullet == NULL) {
         return;
@@ -154,7 +154,8 @@ void draw_monsters_offset(monster_t *monsters[MAX_MONSTERS], assets_t *assets, i
         if (monsters[i] == NULL) {
             continue;
         }
-        if  (monsters[i]->tile->get_sprite(monsters[i]->tile) != 0) {
+
+        if (monsters[i]->tile->get_sprite(monsters[i]->tile) != 0) {
                 render_tile_idx(monsters[i]->tile->get_sprite(monsters[i]->tile),
                     monsters[i]->tile->x - (x_offset * 16), monsters[i]->tile->y,
                     monsters[i]->tile->blendable);
@@ -183,13 +184,7 @@ void draw_x_levels_to_go(int x) {
     draw_text_line(good_work, 50, 58);
 }
 
-void draw_jetpack(int bars) {
-    if (bars < 0) {
-        bars = 0;
-    } else if (bars > 900) {
-        bars = 900;
-    }
-
+void draw_jetpack(const int bars) {
     render_tile_idx(SPRITE_IDX_JETPACK_LABEL, 0, 170, 0);
     render_tile_idx(SPRITE_IDX_JETPACK_BAR_FRAME, 72, 170, 0);
     for (int i = 0; i < (bars/15); i++) {
@@ -356,7 +351,6 @@ void start_intro() {
     uint32_t timer_begin;
     uint32_t timer_end;
     uint32_t delay;
-    int stride;
 
     keys_state_t key_state = {0, 0, 0, 0, 0, 0, 0, 0};
     // Clear screen
@@ -434,7 +428,6 @@ void start_intro() {
 
         SDL_SetRenderDrawColor(g_renderer, 0x00, 0x00, 0x00, 0x00);
         SDL_RenderClear(g_renderer);
-        SDL_LockTexture(g_texture, NULL, (void*)&g_pixels, &stride);
 
         clear_screen();
 
@@ -450,7 +443,7 @@ void start_intro() {
         draw_text_line("PRESS THE F1 KEY FOR HELP", 72, 168);
         draw_text_line("                         ",72, 174);
 
-        SDL_UnlockTexture(g_texture);
+        SDL_UpdateTexture(g_texture, NULL, g_pixels, 320 * sizeof(uint32_t));
         SDL_RenderCopy(g_renderer, g_texture, NULL,NULL);
         SDL_RenderPresent(g_renderer);
 
@@ -596,15 +589,26 @@ void game_do_bullets(game_context_t *game, tile_t *map, keys_state_t *keys) {
             bullet_destroy(game->bullet);
             game->bullet = NULL;
         }
-    } else {
-        if (keys->fire && game->dave->has_gun) {
-            if (game->dave->face_direction == DAVE_DIRECTION_LEFT ||
-                game->dave->face_direction == DAVE_DIRECTION_FRONTL) {
-                game->bullet = bullet_create_left(game->dave->tile->x - 8, game->dave->tile->y + 8);
-            } else if (game->dave->face_direction == DAVE_DIRECTION_RIGHT ||
-                game->dave->face_direction == DAVE_DIRECTION_FRONTR) {
-                game->bullet = bullet_create_right(game->dave->tile->x + 8, game->dave->tile->y + 8);
-            }
+        return;
+    }
+
+    // Dave cant use his gun if he is burning
+    if (game->dave->is_burning(game->dave)) {
+        return;
+    }
+
+    // Dave cant use his gun if he is dead
+    if (game->dave->is_dead(game->dave)) {
+        return;
+    }
+
+    if (keys->fire && game->dave->has_gun) {
+        if (game->dave->face_direction == DAVE_DIRECTION_LEFT ||
+            game->dave->face_direction == DAVE_DIRECTION_FRONTL) {
+            game->bullet = bullet_create_left(game->dave->tile->x - 8, game->dave->tile->y + 8);
+        } else if (game->dave->face_direction == DAVE_DIRECTION_RIGHT ||
+            game->dave->face_direction == DAVE_DIRECTION_FRONTR) {
+            game->bullet = bullet_create_right(game->dave->tile->x + 8, game->dave->tile->y + 8);
         }
     }
 }
@@ -695,18 +699,22 @@ int game_level_blinking(game_context_t *game, tile_t *map, keys_state_t *keys) {
     // pressed from intro menu or previous round
     if (game->blinking_timer >= 10) {
         if (is_any_key_pressed(keys)) {
+            dave->hide(dave, 0);
             return G_STATE_LEVEL;
         }
     }
 
+    if (game->blinking_timer >= 11 && game->blinking_timer <= 20) {
+        dave->hide(dave, 1);
+    } else {
+        dave->hide(dave, 0);
+    }
+
+
     game_do_map(map);
 
     clear_screen();
-    draw_map(game, map);
-    draw_monsters_offset(game->monsters, g_assets, game->scroll_offset);
-    if (game->blinking_timer >= 11 && game->blinking_timer <= 20) {
-        draw_dave_offset(dave, g_assets, game->scroll_offset);
-    }
+    draw_scrollable_area(game, map);
     draw_level_frame(game);
 
     return G_STATE_LEVEL_BLINKING;
@@ -742,7 +750,8 @@ int game_level(game_context_t *game, tile_t *map, keys_state_t *keys) {
     }
 
     // Tick dave, monsters, and all block tiles in map
-    game->dave->tick(game->dave, map, keys->left, keys->right, keys->jump, keys->down, keys->jetpack);
+    game->dave->control(game->dave, keys->left, keys->right, keys->jump, keys->down, keys->jetpack);
+    game->dave->tick(game->dave, map);
 
     for (int i = 0; i < MAX_MONSTERS; i++) {
         if (game->monsters[i] != NULL) {
@@ -921,9 +930,11 @@ int game_warp(game_context_t *game, tile_t *map, keys_state_t *keys) {
     }
 
     if (game->in_warp == WARP_RIGHT) {
-        game->dave->tick(game->dave, map, 0, 1, 0, 0, 0);
+        game->dave->control(game->dave, 0, 1, 0, 0, 0);
+        game->dave->tick(game->dave, map);
     } else {
-        game->dave->tick(game->dave, map, 0, 0, 0, 0, 0);
+        game->dave->control(game->dave, 0, 0, 0, 0, 0);
+        game->dave->tick(game->dave, map);
     }
     game_do_map(map);
 
@@ -1062,7 +1073,6 @@ int gameloop(int starting_level) {
     tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT];
     keys_state_t key_state = {0, 0, 0, 0, 0, 0, 0, 0};
     char level_name[32];
-    int stride;
 
     int state = G_STATE_NONE;
     int next_state;
@@ -1080,7 +1090,6 @@ int gameloop(int starting_level) {
         timer_begin = SDL_GetTicks();
         SDL_SetRenderDrawColor(g_renderer, 0x00, 0x00, 0x00, 0x00);
         SDL_RenderClear(g_renderer);
-        SDL_LockTexture(g_texture, NULL, (void*)&g_pixels, &stride);
 
         get_keys(&key_state);
 
@@ -1135,13 +1144,11 @@ int gameloop(int starting_level) {
             next_state = game_warp_popup(game, map, &key_state);
 
         } else if (state == G_STATE_GAMEOVER) {
-            SDL_UnlockTexture(g_texture);
             clear_gameloop(game);
             free(game);
             return 2;
 
         } else if (state == G_STATE_QUIT_NOW) {
-            SDL_UnlockTexture(g_texture);
             clear_gameloop(game);
             free(game);
             return 1;
@@ -1150,7 +1157,7 @@ int gameloop(int starting_level) {
         state = next_state;
 
         // Render screen
-        SDL_UnlockTexture(g_texture);
+        SDL_UpdateTexture(g_texture, NULL, g_pixels, 320 * sizeof(uint32_t));
         SDL_RenderCopy(g_renderer, g_texture, NULL, NULL);
         SDL_RenderPresent(g_renderer);
 
@@ -1192,7 +1199,8 @@ int game_main(int is_windowed, int starting_level) {
         g_window = SDL_CreateWindow("", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 320 * DISPLAY_SCALE, 200 * DISPLAY_SCALE,  SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_RESIZABLE);
     }
 
-    g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_SOFTWARE);
+    g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_TARGETTEXTURE);
+//    g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_SOFTWARE);
     if (g_renderer == NULL) {
         printf("Failed to create the renderer. Error: (%s) \n", SDL_GetError());
         return -5;

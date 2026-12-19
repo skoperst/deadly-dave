@@ -55,6 +55,7 @@ typedef struct dave_struct {
     int jetpack_bars;
     int on_fire;
     int on_tree;
+    int in_blink;
     int ticks_in_state;
     int mute;
 
@@ -67,13 +68,21 @@ typedef struct dave_struct {
     int default_x;
     int default_y;
 
-    void (*tick)(struct dave_struct *dave, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT],
-        int left, int right, int up, int down, int jetpack);
+    int ctrl_left;
+    int ctrl_right;
+    int ctrl_up;
+    int ctrl_down;
+    int ctrl_jetpack;
+
+    void (*tick)(struct dave_struct *dave, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT]);
     int (*is_dead)(struct dave_struct *dave);
+    int (*is_burning)(struct dave_struct *dave);
+    void (*hide)(struct dave_struct *dave, int hide);
+    void (*control)(struct dave_struct *dave, int left, int right, int up, int down, int jetpack);
+
 } dave_t;
 
 void dave_destroy(dave_t *dave);
 dave_t* dave_create(soundfx_t *sfx, int x, int y);
-void dave_update_keys(dave_t *dave, int left, int right, int jump, int down, int jetpack);
 
 #endif

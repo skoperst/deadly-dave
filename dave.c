@@ -100,7 +100,6 @@ static void dave_state_standing_enter(dave_t *dave, tile_t map[TILEMAP_WIDTH * T
     int key_left, int key_right, int key_up) {
     dave->state = DAVE_STATE_STANDING;
     dave->ticks_in_state = 0;
-    //dave->sfx->stop(dave->sfx);
 }
 
 static void dave_state_jumping_enter(dave_t *dave, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT],
@@ -633,22 +632,26 @@ static void dave_state_standing_routine(dave_t *dave, tile_t map[TILEMAP_WIDTH *
     }
 }
 
-static void dave_tick(dave_t *dave, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT],
-        int key_left, int key_right, int key_up, int key_down, int key_jetpack) {
+static void dave_tick(dave_t *dave, tile_t map[TILEMAP_WIDTH * TILEMAP_HEIGHT]) {
+    int ctrl_left = dave->ctrl_left;
+    int ctrl_right = dave->ctrl_right;
+    int ctrl_up = dave->ctrl_up;
+    int ctrl_down = dave->ctrl_down;
+    int ctrl_jetpack = dave->ctrl_jetpack;
     if (dave->state == DAVE_STATE_STANDING) {
-        dave_state_standing_routine(dave, map, key_left, key_right, key_up, key_jetpack);
+        dave_state_standing_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_WALKING) {
-        dave_state_walking_routine(dave, map, key_left, key_right, key_up, key_jetpack);
+        dave_state_walking_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_JUMPING) {
-        dave_state_jumping_routine(dave, map, key_left, key_right, key_up, key_jetpack);
+        dave_state_jumping_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_CLIMBING) {
-        dave_state_climbing_routine(dave, map, key_left, key_right, key_up, key_down, key_jetpack);
+        dave_state_climbing_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_down, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_FREEFALLING) {
-        dave_state_freefalling_routine(dave, map, key_left, key_right, key_up, key_jetpack);
+        dave_state_freefalling_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_BURNING) {
-        dave_state_burning_routine(dave, map, key_left, key_right, key_up, key_jetpack);
+        dave_state_burning_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_JETPACKING) {
-        dave_state_jetpacking_routine(dave, map, key_left, key_right, key_up, key_down, key_jetpack);
+        dave_state_jetpacking_routine(dave, map, ctrl_left, ctrl_right, ctrl_up, ctrl_down, ctrl_jetpack);
     } else if (dave->state == DAVE_STATE_DEAD) {
         dave_state_dead_routine(dave, map);
     }
@@ -665,6 +668,31 @@ static int dave_is_dead(dave_t *dave) {
     return 0;
 }
 
+static int dave_is_burning(dave_t *dave) {
+    if (dave->state == DAVE_STATE_BURNING) {
+        return 1;
+    }
+    return 0;
+}
+
+static void dave_hide(dave_t *dave, int hide)
+{
+    if (hide) {
+        dave->in_blink = 1;
+    } else {
+        dave->in_blink = 0;
+    }
+}
+
+static void dave_control(dave_t *dave, int left, int right, int jump, int down, int jetpack)
+{
+    dave->ctrl_left = left;
+    dave->ctrl_right = right;
+    dave->ctrl_up = jump;
+    dave->ctrl_down = down;
+    dave->ctrl_jetpack = jetpack;
+}
+
 /*
  * In this function we need to return the sprite (tile index) which need to be drawn for dave,
  * this would depend on state (jumping, walking, falling etc..) and the animation cycle in each state.
@@ -677,6 +705,9 @@ static int dave_get_sprite(tile_t *tile) {
     dave_t *dave = (dave_t *)tile->context;
     walk_mod = dave->step_count % 8;
 
+    if (dave->in_blink) {
+        return 0;
+    }
     if (dave->state == DAVE_STATE_FREEFALLING) {
         if (dave->face_direction == DAVE_DIRECTION_LEFT) {
             sprite = SPRITE_IDX_DAVE_LEFT_HANDSFREE;
@@ -805,11 +836,21 @@ dave_t* dave_create(soundfx_t *sfx, int x, int y) {
     dave->jetpack_bars = 0;
     dave->on_fire = 0;
     dave->on_tree = 0;
+    dave->in_blink = 0;
     dave->ticks_in_state = 0;
     dave->default_x = x;
     dave->default_y = y;
     dave->tick = &dave_tick;
     dave->is_dead = &dave_is_dead;
+    dave->is_burning = &dave_is_burning;
+    dave->hide = &dave_hide;
+    dave->control = &dave_control;
+
+    dave->ctrl_left = 0;
+    dave->ctrl_right = 0;
+    dave->ctrl_up = 0;
+    dave->ctrl_down = 0;
+    dave->ctrl_jetpack = 0;
 
     dave->tile = malloc(sizeof(tile_t));
     dave->tile->x = x;
