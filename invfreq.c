@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
-#include <math.h>
 
 #include "invfreq.h"
 
@@ -76,6 +75,11 @@ double invfreq_sqrt(double x) {
     return invfreq_pow(2, 0.5 * invfreq_log2(x));
 }
 
+static int invfreq_isnan(double x) {
+    union {double f; uint64_t i;} u = {x};
+    return (u.i & -1ULL>>1) > 0x7ffULL<<52;
+}
+
 double invfreq_fmod(double x, double y)
 {
     union {double f; uint64_t i;} ux = {x}, uy = {y};
@@ -88,7 +92,7 @@ double invfreq_fmod(double x, double y)
     /* float load/store to inner loops ruining performance and code size */
     uint64_t uxi = ux.i;
 
-    if (uy.i<<1 == 0 || isnan(y) || ex == 0x7ff) {
+    if (uy.i<<1 == 0 || invfreq_isnan(y) || ex == 0x7ff) {
         return (x*y)/(x*y);
     }
     if (uxi<<1 <= uy.i<<1) {
