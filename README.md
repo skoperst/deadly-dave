@@ -10,6 +10,7 @@ Main focus:
 ### Acknowledgments
 * MaiZure    - for starting the 'lmdave' project this is based on.
 * Malvineous - for allowing the unpacking of original resources from dave.exe.
+* Vittau     - additions, fixes and improvements in his fork.
 
 
 
