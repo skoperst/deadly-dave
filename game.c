@@ -194,8 +194,8 @@ void draw_jetpack(const int bars) {
 
 void draw_level_number(int level) {
     render_tile_idx(136, 104, 0, 0);
-    render_tile_idx(148, 176, 0, 0);
-    render_tile_idx(148 + level, 184, 0, 0);
+    render_tile_idx(148 + (level / 10), 176, 0, 0);
+    render_tile_idx(148 + (level % 10), 184, 0, 0);
 }
 
 void draw_lives(int lives) {
@@ -206,6 +206,10 @@ void draw_lives(int lives) {
     for (int idx = 0; (idx < (lives - 1)) && (idx < 4); idx++) {
         render_tile_idx(143, start_x + (16 * idx), 0, 0);
     }
+}
+
+void draw_gun_banner(void) {
+    render_tile_idx(SPRITE_IDX_GUN_BANNER, 240, 170, 0);
 }
 
 void draw_score(int score) {
@@ -282,7 +286,6 @@ void init_game(game_context_t *game) {
     tile_create_bottom_separator(&game->bottom_separator, 0, 166);
     tile_create_top_separator(&game->top_separator, 0, 11);
     tile_create_grail_banner(&game->grail_banner, 70, 183);
-    tile_create_gun_banner(&game->gun_banner, 240, 170);
 
     for (int i = 0; i < MAX_MONSTERS; i++) {
         game->monsters[i] = NULL;
@@ -620,7 +623,7 @@ void draw_level_frame(game_context_t *game) {
         draw_tile(&game->grail_banner);
     }
     if (game->dave->has_gun) {
-        draw_tile(&game->gun_banner);
+        draw_gun_banner();
     }
     if (game->dave->jetpack_bars > 0) {
         draw_jetpack(game->dave->jetpack_bars);
@@ -720,7 +723,6 @@ int game_level_blinking(game_context_t *game, tile_t *map, keys_state_t *keys) {
     return G_STATE_LEVEL_BLINKING;
 }
 
-
 int game_level_has_secret(int level) {
     if (level == 5) {
         return 1;
@@ -738,7 +740,6 @@ int game_level(game_context_t *game, tile_t *map, keys_state_t *keys) {
         g_soundfx->stop(g_soundfx);
         return G_STATE_LEVEL_POPUP;
     }
-
 
     // If we need to adjust screen by scrolling, just draw scene without progressing any game objects.
     if (game_adjust_scroll_to_dave(game, game->dave)) {
@@ -931,11 +932,11 @@ int game_warp(game_context_t *game, tile_t *map, keys_state_t *keys) {
 
     if (game->in_warp == WARP_RIGHT) {
         game->dave->control(game->dave, 0, 1, 0, 0, 0);
-        game->dave->tick(game->dave, map);
     } else {
         game->dave->control(game->dave, 0, 0, 0, 0, 0);
-        game->dave->tick(game->dave, map);
     }
+
+    game->dave->tick(game->dave, map);
     game_do_map(map);
 
     clear_screen();

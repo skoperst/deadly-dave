@@ -85,8 +85,8 @@ bullet_t* bullet_create_internal(int x, int y, int speed) {
     bullet->tile->height = 2;
     bullet->tile->collision_dx = 0;
     bullet->tile->collision_dy = 0;
-    bullet->tile->collision_dw = 0;
-    bullet->tile->collision_dh = 0;
+    bullet->tile->collision_dw = 4;
+    bullet->tile->collision_dh = 1;
     bullet->tile->tick = NULL;
     bullet->tile->is_inside = NULL;
     bullet->tile->context = bullet;

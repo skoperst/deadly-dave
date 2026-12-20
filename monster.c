@@ -109,7 +109,7 @@ monster_t* monster_create_envy(int x, int y) {
 }
 
 monster_t* monster_create_plate(int x, int y) {
-    monster_t *monster = monster_create(x, y, 16, 20);
+    monster_t *monster = monster_create(x, y, 16, 22);
 
     memcpy(monster->route, plate_path, sizeof(plate_path));
     monster->route_sz = (sizeof(plate_path)/sizeof(int));

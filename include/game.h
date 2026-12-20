@@ -64,7 +64,6 @@ typedef struct keys_state_struct {
 
 typedef struct game_context_struct {
     uint8_t tick;
-    uint8_t dave_tick;
     uint8_t dave_dead_timer;
     uint8_t blinking_timer;
 
@@ -76,7 +75,6 @@ typedef struct game_context_struct {
     tile_t bottom_separator;
     tile_t top_separator;
     tile_t grail_banner;
-    tile_t gun_banner;
 
     int64_t scroll_offset;
     int64_t scroll_remaining;
